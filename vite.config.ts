@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
+import { cloudflare } from "@cloudflare/vite-plugin";
+
 // When the GitHub Pages workflow builds for deployment it sets
 // VITE_BASE_PATH=/got-motion/ so asset URLs resolve under the subpath Pages
 // serves from. Local dev and local previews use root ("/") so the existing
@@ -12,7 +14,7 @@ export default defineConfig({
   // Cloudflare Pages' Vite framework preset auto-injects its adapter into
   // `plugins`. Without the array present the build fails with "Cannot modify
   // Vite config: could not find a valid plugins array."
-  plugins: [],
+  plugins: [cloudflare()],
   build: {
     chunkSizeWarningLimit: 1100,
     rollupOptions: {

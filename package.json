@@ -8,18 +8,21 @@
     "game": "vite --host 127.0.0.1 --open /",
     "editor": "vite --host 127.0.0.1 --open /editor.html",
     "build": "tsc && vite build",
-    "preview": "vite preview",
+    "preview": "npm run build && wrangler dev",
     "preview:game": "vite preview --host 127.0.0.1 --open /",
     "preview:editor": "vite preview --host 127.0.0.1 --open /editor.html",
     "test:smoke": "node tests/forge-smoke.mjs",
     "test:smoke:community": "node tests/community-anonymous-smoke.mjs",
-    "verify:community": "node tests/community-setup-verify.mjs"
+    "verify:community": "node tests/community-setup-verify.mjs",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.32.3",
     "@types/three": "^0.183.1",
     "playwright": "^1.59.1",
     "typescript": "~6.0.2",
-    "vite": "^8.0.4"
+    "vite": "^8.0.4",
+    "wrangler": "^4.83.0"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",
