@@ -5,8 +5,11 @@ Run after holder.py. Everything is checked as solid geometry, so a pass here
 means the parts cannot collide on assembly - it says nothing about how a
 particular printer's tolerances will land.
 
-    python3 check_fit.py
+    python3 check_fit.py            # standard profile
+    python3 check_fit.py --heavy    # reinforced profile
 """
+
+import sys
 
 from build123d import Pos
 
@@ -22,6 +25,9 @@ def check(name, ok, detail=""):
 
 
 def main():
+    if "--heavy" in sys.argv:
+        H.configure(H.HEAVY)
+        print("HEAVY profile")
     print("building...")
     collar = H.make_collar()
     bracket = H.make_bracket()

@@ -24,7 +24,8 @@ Ready-to-slice STLs are in [`stl/`](stl/). `00-assembly.step` is the whole
 thing assembled, for reference or for opening in CAD.
 
 **Shortcut:** `20-plate-core.stl` is all five required parts already arranged
-on one plate (211 × 160 mm — fits an A1, P1S, or X1C, but not an A1 mini).
+on one plate (211 × 160 mm standard, 221 × 163 mm heavy — fits an A1, P1S or
+X1C, but not an A1 mini).
 Slice that one file, then drag in whichever reducer ring you want alongside it.
 The individual STLs below are the same parts if you'd rather place them
 yourself.
@@ -44,8 +45,18 @@ yourself.
 | `10-cup-60mm.stl` | | |
 | `11-wine-collar.stl` | | Open ring for stemmed glasses |
 
-**Hardware:** 1 × M6 × 60 mm hex bolt and 1 × M6 nut. That's it. Stainless if
-it's living outside. A wing bolt works too and you can skip the knob.
+There is a second, reinforced set in [`stl-heavy/`](stl-heavy/) — see
+*PLA and living outside* below for when you want it. The reducer rings are
+shared between the two sets, so `stl-heavy/` doesn't duplicate them.
+
+**Hardware:** 1 × M6 × 60 mm hex bolt, 1 × M6 nut, and 1 × M6 **fender washer**
+(18–20 mm outside diameter — the wide kind, not a standard 12 mm washer).
+Stainless if it's living outside. A wing bolt works too and you can skip
+printing the knob.
+
+The washer is not optional and it is not a spacer. It sits in a seat under the
+nut and it is the difference between the clamp holding and the clamp slowly
+going slack — see the design notes.
 
 ## Which ring for which drink
 
@@ -68,14 +79,15 @@ drop the next one in. Need a size that isn't here? See *Custom sizes* below.
 
 ## Printing
 
-Designed around PETG. **Do not use PLA** — it creeps and sags in direct summer
-sun, and this part is holding a full drink over a cantilever. PETG, ASA, or
-PC-blend are all good. ASA has the best UV resistance if the chair lives in
-full sun year round.
+Designed around PETG. ASA is better still if the chair sits in full sun year
+round; PC-blend also works. **PLA is not recommended** — it creeps under
+sustained load well below its glass transition, and this part holds a full
+drink on a cantilever all afternoon. If PLA is what you have, read
+*PLA and living outside* below first; there's a reinforced set for it.
 
 | Setting | Value |
 |---|---|
-| Material | PETG (or ASA / ASA-CF) |
+| Material | PETG (or ASA / ASA-CF); PLA only with the caveats below |
 | Layer height | 0.2 mm |
 | Walls | 4 |
 | Top/bottom layers | 5 |
@@ -97,15 +109,18 @@ already in, so drop them on the plate as-is and don't rotate them:
 Only a handful of small flat ceilings remain (the strap slots and the nut
 pocket), all short spans anchored at both ends, so they bridge cleanly.
 
-Filament, roughly, at the settings above: bracket ~127 g, collar ~96 g, each
-ring 32–74 g. Bracket + collar + one ring is about 275 g. All of it is ~555 g.
+Filament, roughly, at the settings above. Standard: bracket ~129 g, collar
+~96 g, each ring 32–74 g — the core plate is ~240 g, and printing absolutely
+everything is ~555 g. Heavy: the core plate is ~372 g, and it shares the
+rings with the standard set.
 
 ## Assembly
 
-1. **Nut into the bracket.** The hex pocket is on top of the screw boss, with
-   a slot in the side. Slide the M6 nut in through the slot. It only has to
-   stay put while you start the bolt — once loaded, the clamping force presses
-   it down onto the pocket floor, so it cannot back out.
+1. **Washer, then nut, into the bracket.** The screw boss has two stacked
+   side-entry slots. Slide the M6 fender washer into the lower one, then the
+   M6 nut into the hex pocket above it. Neither has to be a tight fit — once
+   loaded, the clamping force presses the stack down onto the seat, so it
+   cannot back out.
 2. **Bolt up from below**, through the jaw and into the nut. Press the knob
    onto the hex head (it's an interference fit — a tap with a mallet, or warm
    the knob with a hairdryer first).
@@ -136,6 +151,71 @@ plate if you'd rather screw it to a wooden arm and skip the clamp entirely.
 **Backup option:** there are two slots through the jaw for a zip tie or a
 velcro strap around the arm. Worth using if the chair gets moved a lot.
 
+## PLA and living outside
+
+Short version: **PLA will work, but it is the wrong material, and PLA+ does not
+fix the thing that actually goes wrong.** If PLA is what you have, print from
+[`stl-heavy/`](stl-heavy/), use the washer, and expect to reprint in PETG
+eventually.
+
+### What actually fails
+
+It isn't strength. Running a full 40 oz tumbler (1.2 kg) through the geometry:
+
+| | Standard | Heavy | PLA limit |
+|---|---|---|---|
+| Bending stress in the spine | 0.47 MPa | 0.24 MPa | ~50 MPa yield |
+| Bearing under a bare M6 nut | 10.7 MPa | 10.7 MPa | creeps above ~2–3 MPa when warm |
+| Bearing under the pressure pad | 1.13 MPa | 0.64 MPa | " |
+
+The bracket is a hundred times away from breaking. The problem is the second
+row: a bare M6 nut concentrates the whole clamp preload onto about 74 mm² of
+plastic. On a warm afternoon the nut slowly embosses itself into the pocket
+floor, the preload bleeds off, and the clamp goes slack — the holder doesn't
+snap, it quietly loosens and slides off. That is why the fender washer is
+required rather than suggested: it spreads the same load over ~250 mm² and
+drops it to 3.2 MPa. The heavy profile also widens the pressure pad, which is
+the other sustained-load bearing face.
+
+### PLA+ / PLA Pro / Tough PLA
+
+These are toughened for impact. Their glass transition is essentially the same
+as plain PLA, around 55–60 °C, and their creep behaviour under sustained load
+is not meaningfully better. A dark chair arm in direct summer sun can get
+close to that. So PLA+ buys you resistance to being knocked, not resistance to
+a hot afternoon — which is the failure mode that matters here.
+
+### If you're printing it in PLA anyway
+
+- Print the bracket and collar from **`stl-heavy/`**. Thicker jaw, spine and
+  plates, bigger gussets and dovetail, wider pressure pad, deeper jaw.
+- **6 walls and 40–50% infill** on the bracket. Creep resistance tracks solid
+  cross section, and this part is cheap to overbuild.
+- **Print it in a light colour.** White or light grey runs meaningfully cooler
+  in sun than black or dark blue. This is a real effect, not a rounding error.
+- **Snug, not tight.** Every extra turn on the bolt is more preload feeding
+  the creep. Tighten until firm, then stop, and re-snug it after the first hot
+  week.
+- **Use the screw holes** if the chair arm is wood. Two #8 screws through the
+  top plate remove the clamp preload from the equation entirely, which deletes
+  the main PLA failure mode.
+- **Use the zip-tie slots** as a backstop, so a loosening clamp can't become a
+  dropped drink.
+- **Derate the load.** A can or a bottle is ~350 g. A full 40 oz tumbler is
+  1.2 kg and three times the creep driver. Wine and beer, fine; the Stanley,
+  print it in PETG.
+- **Bring it in for winter,** or at least out of standing water. PLA is
+  hydrolytically unstable; months of wet plus warm will make it chalky.
+- **Don't anneal it.** Annealing genuinely raises PLA's heat resistance, but it
+  shrinks the part 1–2% and unevenly. This design has a dovetail, a nut
+  pocket, and a bore that reducer rings have to seat in — annealing will ruin
+  all three fits.
+
+Rough expectation, and it is an expectation rather than a measurement: in
+shade or a mild climate, PLA is fine for a season. In full summer sun on a
+dark arm, expect to re-snug it regularly and replace it. PETG or ASA turns it
+into a part you stop thinking about.
+
 ## Design notes
 
 - The collar has **no floor**. That is what makes the wine mode work — with
@@ -161,8 +241,16 @@ bore size or a different arm geometry is a one-line change.
 ```bash
 pip install build123d
 python3 holder.py              # writes stl/
+python3 holder.py --heavy      # writes stl-heavy/ (reinforced sections)
 python3 holder.py --render     # also writes wireframe previews to render/
 ```
+
+The two profiles differ only by the `HEAVY` dict near the top of the file.
+Everything else is derived in `configure()` — the dovetail root width, the
+boss position, the nut pocket height, the screw boss location — so changing
+one dimension can't leave two mating parts disagreeing about where they meet.
+`configure()` also refuses profiles that would crowd the screw boss into the
+gusset or leave too little material between the dovetail sockets.
 
 For a ring that isn't in the set, add its bore diameter to `INS_SIZES` near the
 top of the file and re-run. For a chair with an unusually deep or thick arm,
@@ -174,14 +262,16 @@ ring seats in the bore, and checks the clamp still covers the stated arm
 thickness range.
 
 ```bash
-python3 check_fit.py
+python3 check_fit.py           # standard profile
+python3 check_fit.py --heavy   # reinforced profile
 ```
 
 ## Verification
 
 The published STLs were checked as follows:
 
-- All 11 meshes are watertight, single-body, and consistently wound.
+- Every mesh in both `stl/` and `stl-heavy/` is watertight, consistently
+  wound, and single-body (the plate files are six bodies, as intended).
 - Boolean interference between the collar and bracket is 0 mm³ when seated and
   at every point along the slide-on travel.
 - Overhang analysis in each part's print orientation: no face steeper than 45°

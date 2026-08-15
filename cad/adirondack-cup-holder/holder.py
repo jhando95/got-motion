@@ -50,28 +50,22 @@ RENDER = os.path.join(HERE, "render")
 BORE = 100.0            # collar inner diameter (largest vessel it will take)
 COLLAR_WALL = 5.0
 COLLAR_H = 72.0
-COLLAR_R = BORE / 2.0
-COLLAR_OR = COLLAR_R + COLLAR_WALL
 
 # --- dovetail joint between collar and bracket ----------------------------
-BOSS_X0 = 38.0              # boss reaches well inside the ring so they fuse
-BOSS_X1 = COLLAR_R + 8.0    # mating face of the joint
 BOSS_HW = 37.0              # half width in Y
 PIN_LEN = 60.0              # pin only has to cross the two rails
 DT_Y = 19.0                 # dovetail centre offset in Y
 DT_DEPTH = 6.0
 DT_W_MOUTH = 12.0           # groove width at the mating face
-DT_W_ROOT = 24.0            # groove width at full depth (45 deg flanks)
-#   the 45 deg flank angle is what keeps the rail support free when the
-#   bracket is printed on its side, so the rail is offset perpendicular to
-#   each face rather than simply scaled down
+#   DT_W_ROOT is derived so the flanks are always 45 deg. That angle is what
+#   keeps the rail support free when the bracket is printed on its side, so
+#   the rail is offset perpendicular to each face rather than simply scaled.
 DT_FIT = 0.35               # per-side clearance on the rail
 PIN_D = 4.0                 # cross lock pin
 PIN_Z = 40.0                # height of the pin above the collar's own base
 
 # --- clamp bracket --------------------------------------------------------
 SPINE_T = 12.0              # spine thickness in X
-ARM_EDGE_X = BOSS_X1 + SPINE_T   # the arm's outer edge butts here
 PLATE_REACH = 65.0          # how far the top plate lies over the arm
 JAW_REACH = 65.0            # how far the bottom jaw reaches under the arm
 GUSSET = 10.0               # 45 deg fillet in both inside corners
@@ -79,16 +73,17 @@ BR_HW = 37.0                # bracket half width in Y
 JAW_T = 10.0                # bottom jaw thickness
 PLATE_T = 8.0               # top plate thickness
 ARM_TOP_Z = 71.0            # underside of the top plate
-SPINE_H = ARM_TOP_Z + PLATE_T
-COLLAR_Z = SPINE_H - COLLAR_H   # collar seats on the rail shoulders
 
 # --- clamp screw (M6 x 60 + M6 nut) ---------------------------------------
-SCREW_X = ARM_EDGE_X + 34.0
 BOLT_CLR = 6.6
 NUT_AF = 11.2               # M6 nut across-flats + fit
 NUT_T = 5.6                 # M6 nut thickness + fit
-BOSS_R = 13.0
-BOSS_TOP = 16.0
+BOSS_R = 16.0
+PAD_R = 15.0                # pressure pad on the bolt tip
+WASHER_D = 20.4             # seat for an M6 fender washer under the nut
+WASHER_T = 2.0
+#   BOSS_TOP is derived: the nut pocket floor has to clear the jaw, which
+#   changes thickness between profiles
 
 # --- reducer inserts ------------------------------------------------------
 INS_SKIRT_OD = BORE - 1.0
@@ -104,6 +99,88 @@ INS_SIZES = [92, 84, 74, 68, 60]
 
 WINE_ID_TOP = 82.0
 WINE_ID_BOT = 74.0
+
+
+# --------------------------------------------------------------------------
+# Profiles
+#
+# HEAVY trades filament and a slightly longer moment arm for a much larger
+# section. Bending stress goes as 1/t^2, so taking the jaw from 10 to 14 mm
+# roughly halves it even after the thicker spine pushes the drink 4 mm
+# further outboard. It exists for PLA, which creeps under sustained load well
+# below its glass transition - see the README before printing one.
+# --------------------------------------------------------------------------
+HEAVY = {
+    "COLLAR_WALL": 6.5,
+    # raised to keep the clamp capacity the thicker jaw would otherwise eat
+    "ARM_TOP_Z": 76.0,
+    "SPINE_T": 16.0,
+    "JAW_T": 14.0,
+    "PLATE_T": 12.0,
+    "GUSSET": 18.0,
+    # deeper jaw: more grip means less clamp force is needed in the first
+    # place, and it keeps the strap slots clear of the larger boss
+    "JAW_REACH": 72.0,
+    "PLATE_REACH": 72.0,
+    # a wider pad drops the bearing pressure on the arm, which is where
+    # PLA actually creeps - the bracket itself is nowhere near yield
+    "PAD_R": 20.0,
+    "BOSS_HW": 42.0,
+    "BR_HW": 42.0,
+    "DT_DEPTH": 8.0,
+    "DT_W_MOUTH": 14.0,
+    "DT_Y": 22.0,
+}
+
+
+def configure(profile=None):
+    """Apply a parameter profile and recompute everything derived from it.
+
+    Called before any geometry is built. Kept explicit rather than computing
+    the derived values inline so a profile cannot leave the two halves of the
+    dovetail, or the collar and the spine, disagreeing about where they meet.
+    """
+    g = globals()
+    if profile:
+        g.update(profile)
+
+    g["COLLAR_R"] = BORE / 2.0
+    g["COLLAR_OR"] = COLLAR_R + COLLAR_WALL
+    g["BOSS_X1"] = COLLAR_R + 8.0
+    # Reach back past the bore at the boss corners so the boss fuses through
+    # the full wall thickness there instead of meeting the ring tangentially.
+    # The bore cut at the end of make_collar trims the excess.
+    g["BOSS_X0"] = math.sqrt(max(COLLAR_R ** 2 - BOSS_HW ** 2, 1.0)) - 2.0
+    g["DT_W_ROOT"] = DT_W_MOUTH + 2 * DT_DEPTH      # forces 45 deg flanks
+    g["ARM_EDGE_X"] = BOSS_X1 + SPINE_T
+    g["SPINE_H"] = ARM_TOP_Z + PLATE_T
+    g["COLLAR_Z"] = SPINE_H - COLLAR_H
+    g["SCREW_X"] = ARM_EDGE_X + GUSSET + BOSS_R + 6.0
+    g["BOSS_TOP"] = JAW_T + NUT_T + WASHER_T + 1.0
+    g["INS_SKIRT_OD"] = BORE - 1.0
+    g["INS_FLANGE_OD"] = BORE + 8.0
+
+    # the dovetail must leave usable land either side of, and between, the
+    # two sockets or the collar boss tears out along the grooves
+    land_mid = DT_Y - DT_W_ROOT / 2
+    land_out = BOSS_HW - (DT_Y + DT_W_ROOT / 2)
+    strap_x = max(ARM_EDGE_X + JAW_REACH - 15, SCREW_X + BOSS_R + 5)
+    if strap_x + 5 > ARM_EDGE_X + JAW_REACH - 3:
+        raise ValueError(
+            "screw boss crowds the strap slots off the end of the jaw; "
+            "increase JAW_REACH"
+        )
+    if SCREW_X - BOSS_R < ARM_EDGE_X + GUSSET + 2:
+        raise ValueError("screw boss overlaps the gusset")
+
+    if min(land_mid, land_out) < 3.0:
+        raise ValueError(
+            f"dovetail leaves too little material: {land_mid:.1f} mm between "
+            f"the sockets, {land_out:.1f} mm outboard of them"
+        )
+
+
+configure()
 WINE_SKIRT_H = 32.0
 
 
@@ -331,9 +408,21 @@ def make_bracket():
         SCREW_X, SCREW_X + BOSS_R + 2, -NUT_AF / 2, NUT_AF / 2,
         BOSS_TOP - NUT_T, BOSS_TOP + 1,
     )
+    # Seat for a steel fender washer directly under the nut. The whole clamp
+    # preload lands on this face, and a bare M6 nut concentrates it at about
+    # 10 MPa - high enough to slowly emboss itself into the plastic on a warm
+    # day and let the clamp go slack. The washer spreads it over ~3x the area.
+    wz1 = BOSS_TOP - NUT_T
+    part -= cyl(WASHER_D / 2, wz1 - WASHER_T, wz1 + 0.01, x=SCREW_X)
+    part -= box(                                   # side entry for the washer
+        SCREW_X, SCREW_X + BOSS_R + 2, -WASHER_D / 2, WASHER_D / 2,
+        wz1 - WASHER_T, wz1 + 0.01,
+    )
 
-    # strap slots through the jaw for a zip tie or velcro backup
-    for x in (jaw_x1 - 15, ):
+    # Strap slots through the jaw for a zip tie or velcro backup. Placed
+    # clear of the screw boss - a bigger boss on the heavy profile otherwise
+    # walks into them, and tangent solids make the union non-manifold.
+    for x in (max(jaw_x1 - 15, SCREW_X + BOSS_R + 5), ):
         part -= box(x, x + 5, -BR_HW - 1, -BR_HW + 11, -1, JAW_T + 1)
         part -= box(x, x + 5, BR_HW - 11, BR_HW + 1, -1, JAW_T + 1)
 
@@ -366,13 +455,18 @@ def grip_ribs(x0, x1, z_face, direction):
 # --------------------------------------------------------------------------
 # Part 3 - reducer inserts. This is the adjustable bit.
 # --------------------------------------------------------------------------
-def make_insert(id_top, floored=True, skirt_h=INS_SKIRT_H, id_bot=None,
-                wall=INS_WALL, floor_t=INS_FLOOR_T):
+def make_insert(id_top, floored=True, skirt_h=None, id_bot=None,
+                wall=None, floor_t=None):
     """Drop in reducer, built as a constant wall funnel.
 
     Prints floor down / flange up with no supports: every outward step is a
     45 degree cone and the flange overhang is chamfered.
     """
+    # resolved here, not in the signature: default arguments bind at
+    # definition time and would ignore configure()
+    skirt_h = INS_SKIRT_H if skirt_h is None else skirt_h
+    wall = INS_WALL if wall is None else wall
+    floor_t = INS_FLOOR_T if floor_t is None else floor_t
     if id_bot is None:
         id_bot = id_top - INS_TAPER
 
@@ -447,7 +541,7 @@ def make_knob():
 
 def make_pad():
     """Threads onto the bolt tip and spreads load on the arm underside."""
-    r, h = 15.0, 6.0
+    r, h = PAD_R, 6.0
     part = cyl(r, 0, h)
     part -= cyl(2.7, -1, 5.0)             # self tapping for M6
     part -= outer_chamfer(r, r - 1.0, h - 1.0, h)
@@ -509,7 +603,14 @@ def render(shape, name, eye=(600, -900, 500), hide=True):
 
 # --------------------------------------------------------------------------
 def main():
+    global OUT
     do_render = "--render" in sys.argv
+    heavy = "--heavy" in sys.argv
+    if heavy:
+        configure(HEAVY)
+        OUT = OUT + "-heavy"
+        print("HEAVY profile: reinforced sections for PLA / PLA+")
+        print("  these parts only mate with each other, not with the standard set")
     os.makedirs(OUT, exist_ok=True)
     print("building parts...")
 
@@ -524,12 +625,18 @@ def main():
     save(make_pad(), "04-clamp-pad")
     save(Rot(0, 90, 0) * make_pin(), "05-lock-pin")
 
+    # The reducer rings are identical across profiles - the bore and the
+    # flange they seat on never change - so the heavy set reuses them rather
+    # than shipping duplicate files.
     inserts = {}
-    for d in INS_SIZES:
-        inserts[d] = save(make_insert(float(d)), f"10-cup-{d}mm")
     wine = make_insert(WINE_ID_TOP, floored=False, id_bot=WINE_ID_BOT,
                        skirt_h=WINE_SKIRT_H)
-    save(wine, "11-wine-collar")
+    if heavy:
+        print("  reducer rings unchanged, print them from stl/")
+    else:
+        for d in INS_SIZES:
+            inserts[d] = save(make_insert(float(d)), f"10-cup-{d}mm")
+        save(wine, "11-wine-collar")
 
     # Everything the build requires, auto-arranged on one plate so the core
     # parts can be sliced as a single job. Add whichever reducer ring(s) you
@@ -555,7 +662,8 @@ def main():
         render(collar, "collar", hide=False)
         render(bracket, "bracket", hide=False)
         render(bracket, "bracket-side", eye=(0, -2000, 0))
-        render(inserts[INS_SIZES[-1]], "cup-60", eye=(0, -2000, 0))
+        if inserts:
+            render(inserts[INS_SIZES[-1]], "cup-60", eye=(0, -2000, 0))
         render(wine, "wine-collar")
         print("  ->", RENDER)
 
