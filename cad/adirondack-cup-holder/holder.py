@@ -206,6 +206,24 @@ def dovetail_shrunk(mouth, root, depth, fit):
     return 2 * a2, 2 * b2, d2
 
 
+def lay_out(parts, bed=235.0, gap=6.0):
+    """Drop each part onto the plate and pack them into rows.
+
+    Parts arrive in whatever frame they were modelled in, so each one is
+    seated on z=0 and moved to the origin before placing.
+    """
+    placed, x, y, row_d = [], 0.0, 0.0, 0.0
+    for part in sorted(parts, key=lambda p: -p.bounding_box().size.Y):
+        bb = part.bounding_box()
+        w, d = bb.size.X, bb.size.Y
+        if x > 0 and x + w > bed:
+            x, y, row_d = 0.0, y + row_d + gap, 0.0
+        placed.append(Pos(x - bb.min.X, y - bb.min.Y, -bb.min.Z) * part)
+        x += w + gap
+        row_d = max(row_d, d)
+    return Compound(children=placed)
+
+
 def save(part, name):
     bb = part.bounding_box()
     part = Pos(0, 0, -bb.min.Z) * part          # sit it on the build plate
@@ -504,7 +522,7 @@ def main():
 
     save(make_knob(), "03-clamp-knob")
     save(make_pad(), "04-clamp-pad")
-    save(make_pin(), "05-lock-pin")
+    save(Rot(0, 90, 0) * make_pin(), "05-lock-pin")
 
     inserts = {}
     for d in INS_SIZES:
@@ -512,6 +530,18 @@ def main():
     wine = make_insert(WINE_ID_TOP, floored=False, id_bot=WINE_ID_BOT,
                        skirt_h=WINE_SKIRT_H)
     save(wine, "11-wine-collar")
+
+    # Everything the build requires, auto-arranged on one plate so the core
+    # parts can be sliced as a single job. Add whichever reducer ring(s) you
+    # want alongside it.
+    save(lay_out([
+        collar,
+        Rot(90, 0, 0) * bracket,
+        make_knob(),
+        make_pad(),
+        Rot(0, 90, 0) * make_pin(),
+        Rot(0, 90, 0) * make_pin(),
+    ]), "20-plate-core")
 
     asm = make_assembly(collar, bracket)
     export_step(asm, os.path.join(OUT, "00-assembly.step"))

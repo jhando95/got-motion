@@ -23,6 +23,12 @@ for arm thickness, so it works on 3/4" wood, poly/HDPE, and thick resin chairs.
 Ready-to-slice STLs are in [`stl/`](stl/). `00-assembly.step` is the whole
 thing assembled, for reference or for opening in CAD.
 
+**Shortcut:** `20-plate-core.stl` is all five required parts already arranged
+on one plate (211 × 160 mm — fits an A1, P1S, or X1C, but not an A1 mini).
+Slice that one file, then drag in whichever reducer ring you want alongside it.
+The individual STLs below are the same parts if you'd rather place them
+yourself.
+
 | File | Qty | Notes |
 |---|---|---|
 | `01-collar.stl` | 1 | The ring the drink sits in |
@@ -30,6 +36,7 @@ thing assembled, for reference or for opening in CAD.
 | `03-clamp-knob.stl` | 1 | Press-fits on the bolt head, so no tools |
 | `04-clamp-pad.stl` | 1 | Spreads load on the underside of the arm |
 | `05-lock-pin.stl` | 1 | Locks the collar to the bracket (print 2, they're tiny) |
+| `20-plate-core.stl` | 1 | All five of the above, pre-arranged on one plate |
 | `10-cup-92mm.stl` | | Reducer rings — print whichever you need |
 | `10-cup-84mm.stl` | | |
 | `10-cup-74mm.stl` | | |
