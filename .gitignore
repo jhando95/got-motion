@@ -26,3 +26,6 @@ tmp-codex-app
 *.njsproj
 *.sln
 *.sw?
+
+# CAD build artifacts
+__pycache__/
