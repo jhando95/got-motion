@@ -23,12 +23,22 @@ for arm thickness, so it works on 3/4" wood, poly/HDPE, and thick resin chairs.
 Ready-to-slice STLs are in [`stl/`](stl/). `00-assembly.step` is the whole
 thing assembled, for reference or for opening in CAD.
 
-**Shortcut:** `20-plate-core.stl` is all five required parts already arranged
-on one plate (211 × 160 mm standard, 221 × 163 mm heavy — fits an A1, P1S or
-X1C, but not an A1 mini).
-Slice that one file, then drag in whichever reducer ring you want alongside it.
-The individual STLs below are the same parts if you'd rather place them
-yourself.
+**Shortcuts.** Two pre-arranged plates, so you don't have to place anything:
+
+- `21-plate-core-plus-cup74mm.stl` — **the whole build in one file.** All five
+  required parts plus the 74 mm reducer ring (234 × 209 mm standard,
+  229 × 221 mm heavy). Needs a 256 mm bed: P1S, X1C or A1.
+- `20-plate-core.stl` — the five required parts only (211 × 160 mm standard,
+  221 × 163 mm heavy), if you'd rather pick a different ring and add it
+  yourself.
+
+Neither fits an A1 mini; print the individual STLs across two plates instead.
+To build the combined plate around a different ring:
+
+```bash
+python3 holder.py --with-ring 68      # or 60, 74, 84, 92
+python3 holder.py --with-ring wine
+```
 
 | File | Qty | Notes |
 |---|---|---|
@@ -38,6 +48,7 @@ yourself.
 | `04-clamp-pad.stl` | 1 | Spreads load on the underside of the arm |
 | `05-lock-pin.stl` | 1 | Locks the collar to the bracket (print 2, they're tiny) |
 | `20-plate-core.stl` | 1 | All five of the above, pre-arranged on one plate |
+| `21-plate-core-plus-cup74mm.stl` | 1 | The above plus the 74 mm ring — the whole build in one file |
 | `10-cup-92mm.stl` | | Reducer rings — print whichever you need |
 | `10-cup-84mm.stl` | | |
 | `10-cup-74mm.stl` | | |
@@ -79,8 +90,10 @@ drop the next one in. Need a size that isn't here? See *Custom sizes* below.
 
 ## Printing
 
-Designed around PETG. ASA is better still if the chair sits in full sun year
-round; PC-blend also works. **PLA is not recommended** — it creeps under
+Designed around PETG. **ASA is the better choice if you have an enclosed
+printer** (P1S, X1C) and the chair lives in full sun — higher glass
+transition and far better UV stability, and the enclosure is what makes it
+printable without warping. PC-blend also works. **PLA is not recommended** — it creeps under
 sustained load well below its glass transition, and this part holds a full
 drink on a cantilever all afternoon. If PLA is what you have, read
 *PLA and living outside* below first; there's a reinforced set for it.

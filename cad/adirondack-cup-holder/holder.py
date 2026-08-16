@@ -6,6 +6,8 @@ Generates every printable part as STL (plus a STEP assembly) into ./stl/.
 
     pip install build123d
     python3 holder.py            # write STLs + STEP
+    python3 holder.py --heavy    # reinforced profile -> ./stl-heavy/
+    python3 holder.py --with-ring 68   # combined plate around a chosen ring
     python3 holder.py --render   # also write wireframe previews to ./render/
 
 Assembly frame used throughout:
@@ -283,7 +285,7 @@ def dovetail_shrunk(mouth, root, depth, fit):
     return 2 * a2, 2 * b2, d2
 
 
-def lay_out(parts, bed=235.0, gap=6.0):
+def lay_out(parts, bed=250.0, gap=6.0):
     """Drop each part onto the plate and pack them into rows.
 
     Parts arrive in whatever frame they were modelled in, so each one is
@@ -641,14 +643,27 @@ def main():
     # Everything the build requires, auto-arranged on one plate so the core
     # parts can be sliced as a single job. Add whichever reducer ring(s) you
     # want alongside it.
-    save(lay_out([
+    core = [
         collar,
         Rot(90, 0, 0) * bracket,
         make_knob(),
         make_pad(),
         Rot(0, 90, 0) * make_pin(),
         Rot(0, 90, 0) * make_pin(),
-    ]), "20-plate-core")
+    ]
+    save(lay_out(core), "20-plate-core")
+
+    # A 256 mm bed (P1S / X1C / A1) has room for the core parts and one
+    # reducer ring in a single job. Pick the ring with --with-ring.
+    ring_arg = "74"
+    for i, a in enumerate(sys.argv):
+        if a == "--with-ring" and i + 1 < len(sys.argv):
+            ring_arg = sys.argv[i + 1]
+    if ring_arg == "wine":
+        ring, tag = wine, "wine"
+    else:
+        ring, tag = make_insert(float(ring_arg)), f"cup{int(float(ring_arg))}mm"
+    save(lay_out(core + [ring]), f"21-plate-core-plus-{tag}")
 
     asm = make_assembly(collar, bracket)
     export_step(asm, os.path.join(OUT, "00-assembly.step"))
