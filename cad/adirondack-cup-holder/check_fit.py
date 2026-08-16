@@ -9,6 +9,7 @@ particular printer's tolerances will land.
     python3 check_fit.py --heavy    # reinforced profile
 """
 
+import os
 import sys
 
 from build123d import Pos
@@ -22,6 +23,69 @@ def check(name, ok, detail=""):
     print(f"  {'PASS' if ok else 'FAIL'}  {name}" + (f"   {detail}" if detail else ""))
     if not ok:
         FAILS.append(name)
+
+
+def check_slicing(heavy=False):
+    """Slice the exported STLs and look for what the CAD checks cannot see.
+
+    Two failure modes live only in the sliced result: a region that starts in
+    mid air with nothing on the layer below (the slicer calls these floating
+    islands), and a part whose contact with the build plate is so small it
+    lifts off. Both were real defects here, so this stays in the suite.
+    """
+    try:
+        import glob
+        import numpy as np
+        import trimesh
+    except ImportError:
+        print("\nslicing checks skipped (pip install trimesh shapely networkx)")
+        return
+
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       "stl-heavy" if heavy else "stl")
+    files = sorted(glob.glob(os.path.join(out, "*.stl")))
+    if not files:
+        print(f"\nslicing checks skipped ({out} not built yet)")
+        return
+
+    layer = 0.2
+
+    def scan(mesh):
+        mesh = mesh.copy()
+        mesh.apply_translation([0, 0, -mesh.bounds[0][2]])
+        if mesh.bounds[1][2] < layer:
+            return 1, 0.0                       # degenerate body
+        zs = np.arange(layer / 2, mesh.bounds[1][2], layer)
+        secs = mesh.section_multiplane(plane_origin=[0, 0, 0],
+                                       plane_normal=[0, 0, 1], heights=zs)
+        prev, islands = [], 0
+        for sec in secs:
+            polys = list(sec.polygons_full) if sec is not None else []
+            if prev:
+                islands += sum(
+                    1 for p in polys if not any(p.intersects(q) for q in prev)
+                )
+            prev = polys
+        base = (sum(p.area for p in secs[0].polygons_full)
+                if secs[0] is not None else 0.0)
+        return islands, base
+
+    print("\nslicing (islands and bed contact)")
+    for f in files:
+        mesh = trimesh.load(f)
+        bodies = (mesh.split(only_watertight=False)
+                  if "plate" in os.path.basename(f) else [mesh])
+        islands = 0
+        base = float("inf")
+        for b in bodies:
+            i, a = scan(b)
+            islands += i
+            base = min(base, a)
+        name = os.path.basename(f)
+        check(f"{name} slices without floating islands", islands == 0,
+              f"{islands} island(s)" if islands else "")
+        check(f"{name} sticks to the plate", base >= 50.0,
+              f"smallest first layer {base:.0f} mm2")
 
 
 def main():
@@ -92,6 +156,8 @@ def main():
           H.WINE_ID_BOT > 72.0 and H.BORE > H.WINE_ID_BOT,
           f"foot up to {H.WINE_ID_BOT - 2:.0f} mm, then {drop:.0f} mm of open bore "
           "and free air below")
+
+    check_slicing(heavy="--heavy" in sys.argv)
 
     print()
     if FAILS:

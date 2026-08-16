@@ -288,8 +288,10 @@ The published STLs were checked as follows:
 - Boolean interference between the collar and bracket is 0 mm³ when seated and
   at every point along the slide-on travel.
 - Overhang analysis in each part's print orientation: no face steeper than 45°
-  except small bridged spans (196 mm² total on the bracket, under 50 mm²
-  everywhere else).
+  except small bridged spans.
+- Every STL sliced at 0.2 mm and checked for floating islands (a region that
+  starts with nothing on the layer below) and for build-plate contact. Zero
+  islands; the smallest first layer of any part is 156 mm².
 
 Not verified: none of this has been test-printed. Fits — especially the
 dovetail and the nut pocket — assume a reasonably calibrated printer. If the

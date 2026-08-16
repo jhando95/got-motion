@@ -64,6 +64,7 @@ DT_W_MOUTH = 12.0           # groove width at the mating face
 #   the rail is offset perpendicular to each face rather than simply scaled.
 DT_FIT = 0.35               # per-side clearance on the rail
 PIN_D = 4.0                 # cross lock pin
+PIN_FLAT = 0.35             # flat along the pin so it sticks to the plate
 PIN_Z = 40.0                # height of the pin above the collar's own base
 
 # --- clamp bracket --------------------------------------------------------
@@ -441,14 +442,20 @@ def make_bracket():
 
 
 def grip_ribs(x0, x1, z_face, direction):
-    """Shallow ribs that bite into paint or HDPE so the clamp cannot creep."""
+    """Shallow ribs that bite into paint or HDPE so the clamp cannot creep.
+
+    Stopped 1 mm short of the strap slots' inner edge. Printed on its side the
+    bracket's layers are planes of constant Y, so a rib crossing a slot has
+    nothing under its end and starts as a floating island.
+    """
+    hw = BR_HW - 12.0
     ribs = None
     x = x0
     while x < x1 - 3:
         if direction > 0:
-            r = box(x, x + 1.6, -BR_HW + 6, BR_HW - 6, z_face - 0.3, z_face + 0.8)
+            r = box(x, x + 1.6, -hw, hw, z_face - 0.3, z_face + 0.8)
         else:
-            r = box(x, x + 1.6, -BR_HW + 6, BR_HW - 6, z_face - 0.8, z_face + 0.3)
+            r = box(x, x + 1.6, -hw, hw, z_face - 0.8, z_face + 0.3)
         ribs = r if ribs is None else ribs + r
         x += 7.0
     return ribs
@@ -558,12 +565,20 @@ def make_pad():
 
 
 def make_pin():
-    """Cross pin that stops the collar lifting off the dovetail rails."""
+    """Cross pin that stops the collar lifting off the dovetail rails.
+
+    Exported lying down, where a bare cylinder would touch the plate along a
+    tangent line and lift straight off. A shallow flat along one side gives it
+    a real first layer; the hole it drops into has 0.55 mm of clearance, so
+    losing 0.35 mm off one side costs nothing.
+    """
     d = PIN_D - 0.15
     length = PIN_LEN
     part = cyl(d / 2, 0, length)
     part += cyl(d / 2 + 2.0, 0, 1.8)
     part -= outer_chamfer(d / 2, d / 2 - 0.8, length - 0.8, length)
+    big = d / 2 + 10.0          # must clear the head, not just the shaft
+    part -= box(d / 2 - PIN_FLAT, big, -big, big, -1, length + 1)
     return part
 
 
