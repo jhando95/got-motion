@@ -1,5 +1,7 @@
 // Search and filter for the directory. Reads data.json (built from data/) and,
 // when the weekly check has run, stats.json with stars and last activity.
+import { compareByUpdated, formatUpdated } from "./activity.js";
+
 const els = {
   search: document.querySelector("#search"),
   sort: document.querySelector("#sort"),
@@ -82,6 +84,12 @@ function card(entry) {
     stars.title = `${info.stars.toLocaleString()} stars`;
     meta.append(stars);
     if (info.license) meta.append(text(info.license));
+    const updated = formatUpdated(info.pushedAt);
+    if (updated) {
+      const span = text(updated.label);
+      span.title = updated.title;
+      meta.append(span);
+    }
     if (info.archived) meta.append(text("archived", "flag"));
   }
   if (state.sort !== "curated") {
@@ -105,6 +113,8 @@ function update() {
   );
   if (state.sort === "stars") {
     entries = [...entries].sort((a, b) => (stats?.repos?.[b.repo]?.stars ?? -1) - (stats?.repos?.[a.repo]?.stars ?? -1));
+  } else if (state.sort === "updated") {
+    entries = [...entries].sort((a, b) => compareByUpdated(a, b, stats?.repos));
   } else if (state.sort === "name") {
     entries = [...entries].sort((a, b) => a.name.localeCompare(b.name));
   }
